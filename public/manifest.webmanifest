@@ -1,0 +1,18 @@
+{
+  "name": "FullTime — Convocatorias",
+  "short_name": "FullTime",
+  "description": "Convocá a tu equipo de fútbol con un clic.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#07090A",
+  "theme_color": "#07090A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
