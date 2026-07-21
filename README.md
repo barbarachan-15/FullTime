@@ -121,6 +121,15 @@ Las notificaciones push son opcionales: **la app funciona perfecto sin ellas**. 
    - `VAPID_SUBJECT` (tu correo, ej: `mailto:tu@correo.com`)
 3. Volvé a hacer **Deploy** (Redeploy) en Vercel para que tome las nuevas variables.
 
+### Paso 7 — (Opcional) Cargar datos de demo
+
+¿Querés ver la app "con vida" para probarla o mostrarla? Después de registrarte:
+
+1. Abrí Supabase → **SQL Editor** → **New query**.
+2. Pegá el contenido de `supabase/seed.sql` y tocá **Run**.
+3. Vas a tener un equipo de ejemplo ("Panteras FC (demo)") con 10 jugadoras y una
+   convocatoria con respuestas variadas. Para borrarlo: entrá al equipo → Ajustes → Borrar.
+
 ---
 
 ## 💻 Correrlo en tu computadora (opcional)
