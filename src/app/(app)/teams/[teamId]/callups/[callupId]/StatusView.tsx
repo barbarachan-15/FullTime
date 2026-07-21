@@ -29,14 +29,21 @@ export function StatusView({
   initial: ResponseWithPlayer[];
 }) {
   const [responses, setResponses] = useState<ResponseWithPlayer[]>(initial);
-  const [origin, setOrigin] = useState("");
   const [live, setLive] = useState(false);
 
-  useEffect(() => setOrigin(window.location.origin), []);
-
-  // Suscripción en vivo: cada vez que una jugadora responde, actualizamos.
+  // Suscripción en vivo: cuando una jugadora responde, aplicamos el cambio
+  // directamente (merge por id) para evitar carreras de refetch.
   useEffect(() => {
     const supabase = createClient();
+
+    const refetch = async () => {
+      const { data } = await supabase
+        .from("callup_responses")
+        .select("*, player:players(*)")
+        .eq("callup_id", callup.id);
+      if (data) setResponses(data as unknown as ResponseWithPlayer[]);
+    };
+
     const channel = supabase
       .channel(`callup-${callup.id}`)
       .on(
@@ -47,12 +54,23 @@ export function StatusView({
           table: "callup_responses",
           filter: `callup_id=eq.${callup.id}`,
         },
-        async () => {
-          const { data } = await supabase
-            .from("callup_responses")
-            .select("*, player:players(*)")
-            .eq("callup_id", callup.id);
-          if (data) setResponses(data as unknown as ResponseWithPlayer[]);
+        (payload) => {
+          setResponses((prev) => {
+            if (payload.eventType === "DELETE") {
+              const oldId = (payload.old as { id?: string })?.id;
+              return prev.filter((r) => r.id !== oldId);
+            }
+            const row = payload.new as Partial<ResponseWithPlayer> & { id: string };
+            const idx = prev.findIndex((r) => r.id === row.id);
+            if (idx === -1) {
+              // Fila nueva sin datos de jugadora: refrescamos una vez.
+              void refetch();
+              return prev;
+            }
+            const next = [...prev];
+            next[idx] = { ...next[idx], ...row };
+            return next;
+          });
         },
       )
       .subscribe((status) => setLive(status === "SUBSCRIBED"));
@@ -77,7 +95,8 @@ export function StatusView({
 
   const what = callup.title || typeLabel(callup.type);
 
-  function messageFor(name: string, token: string) {
+  // Construye el mensaje de WhatsApp con el link de respuesta de la jugadora.
+  function messageFor(name: string, token: string, origin: string) {
     const link = `${origin}/r/${token}`;
     return (
       `Hola ${name}! 👋 Te convoqué para:\n` +
@@ -151,7 +170,7 @@ export function StatusView({
       <div className="mt-6 space-y-6">
         <Group title="Sin responder" count={pending.length} accent="text-status-sent">
           {pending.map((r) => (
-            <PendingRow key={r.id} r={r} origin={origin} message={messageFor} />
+            <PendingRow key={r.id} r={r} message={messageFor} />
           ))}
         </Group>
 
@@ -195,20 +214,25 @@ function Group({
 
 function PendingRow({
   r,
-  origin,
   message,
 }: {
   r: ResponseWithPlayer;
-  origin: string;
-  message: (name: string, token: string) => string;
+  message: (name: string, token: string, origin: string) => string;
 }) {
   const [copied, setCopied] = useState(false);
-  const link = `${origin}/r/${r.response_token}`;
-  const wa = whatsappLink(r.player?.phone ?? null, message(r.player?.name ?? "", r.response_token));
+  const hasPhone = Boolean(r.player?.phone);
+
+  function shareWhatsApp() {
+    const wa = whatsappLink(
+      r.player?.phone ?? null,
+      message(r.player?.name ?? "", r.response_token, window.location.origin),
+    );
+    if (wa) window.open(wa, "_blank", "noopener");
+  }
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(`${window.location.origin}/r/${r.response_token}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -229,12 +253,12 @@ function PendingRow({
         <StatusPill status={r.status} />
       </div>
       <div className="mt-2.5 flex gap-2">
-        {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-volt btn-sm flex-1">
+        {hasPhone && (
+          <button onClick={shareWhatsApp} className="btn-volt btn-sm flex-1">
             WhatsApp
-          </a>
+          </button>
         )}
-        <button onClick={copy} className={cn("btn-ghost btn-sm", wa ? "" : "flex-1")}>
+        <button onClick={copy} className={cn("btn-ghost btn-sm", hasPhone ? "" : "flex-1")}>
           {copied ? "¡Copiado!" : "Copiar link"}
         </button>
       </div>

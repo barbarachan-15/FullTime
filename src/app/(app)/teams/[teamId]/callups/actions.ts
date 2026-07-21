@@ -51,7 +51,11 @@ export async function createCallup(formData: FormData) {
   // Una fila de respuesta por jugadora convocada (cada una con su token único).
   const rows = playerIds.map((player_id) => ({ callup_id: callup.id, player_id }));
   const { error: respErr } = await supabase.from("callup_responses").insert(rows);
-  if (respErr) throw new Error(respErr.message);
+  if (respErr) {
+    // Evitamos una convocatoria "huérfana" (sin jugadoras): la borramos.
+    await supabase.from("callups").delete().eq("id", callup.id);
+    throw new Error("No se pudo enviar la convocatoria. Probá de nuevo.");
+  }
 
   // Aviso push a las jugadoras (mejor esfuerzo; nunca frena la creación).
   try {

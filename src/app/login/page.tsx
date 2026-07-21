@@ -7,7 +7,11 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const params = await searchParams;
-  const next = params.next && params.next.startsWith("/") ? params.next : "/dashboard";
+  const rawNext = params.next ?? "";
+  const next =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.includes("\\")
+      ? rawNext
+      : "/dashboard";
   const initialError =
     params.error === "link_invalido"
       ? "Ese link ya venció o no es válido. Pedí uno nuevo."

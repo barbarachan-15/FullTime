@@ -8,8 +8,11 @@ export type AuthState = { error?: string; message?: string };
 
 function safeNext(next: FormDataEntryValue | null): string {
   const value = typeof next === "string" ? next : "";
-  // Solo permitimos rutas internas (evita redirecciones abiertas).
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+  // Solo rutas internas. Rechazamos "//" y "\" (los navegadores normalizan
+  // "\" a "/", lo que permitiría un open redirect tipo /\evil.com).
+  const ok =
+    value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && !value.includes("://");
+  return ok ? value : "/dashboard";
 }
 
 export async function authenticate(_prev: AuthState, formData: FormData): Promise<AuthState> {

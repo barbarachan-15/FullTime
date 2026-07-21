@@ -31,7 +31,7 @@ const config: Config = {
         content: {
           DEFAULT: "#F4F6F5",
           muted: "#9AA4AF",
-          faint: "#616B76",
+          faint: "#838D99", // aclarado para cumplir contraste AA sobre el fondo oscuro
         },
       },
       fontFamily: {

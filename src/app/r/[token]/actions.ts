@@ -27,16 +27,19 @@ export async function respond(formData: FormData) {
 
   const { data: existingData } = await admin
     .from("callup_responses")
-    .select("id, callup_id, read_at, player:players(name)")
+    .select("id, callup_id, status, read_at, player:players(name)")
     .eq("response_token", token)
     .single();
   const existing = existingData as unknown as {
     id: string;
     callup_id: string;
+    status: string;
     read_at: string | null;
     player: { name: string } | null;
   } | null;
   if (!existing) return;
+
+  const statusChanged = existing.status !== status;
 
   const nowIso = new Date().toISOString();
   const { error } = await admin
@@ -49,12 +52,15 @@ export async function respond(formData: FormData) {
     .eq("response_token", token);
   if (error) throw new Error(error.message);
 
-  // Aviso push al Profe (mejor esfuerzo).
-  const playerName = existing.player?.name ?? "Una jugadora";
-  try {
-    await notifyCoachOfResponse(existing.callup_id, playerName, status);
-  } catch {
-    /* sin push, no pasa nada */
+  // Aviso push al Profe (mejor esfuerzo). Solo si la respuesta cambió,
+  // para no molestar con avisos repetidos.
+  if (statusChanged) {
+    const playerName = existing.player?.name ?? "Una jugadora";
+    try {
+      await notifyCoachOfResponse(existing.callup_id, playerName, status);
+    } catch {
+      /* sin push, no pasa nada */
+    }
   }
 
   revalidatePath(`/r/${token}`);

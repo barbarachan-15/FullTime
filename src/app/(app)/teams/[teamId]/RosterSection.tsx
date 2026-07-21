@@ -70,19 +70,22 @@ export function RosterSection({ teamId, players }: { teamId: string; players: Pl
                 onClose={() => setEditingId(null)}
               />
             ) : (
-              <li
-                key={p.id}
-                className="card flex items-center gap-3 p-3"
-                onClick={() => setEditingId(p.id)}
-              >
-                <Avatar name={p.name} jersey={p.jersey} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{p.name}</p>
-                  <p className="truncate text-sm text-content-muted">
-                    {[p.position, p.phone].filter(Boolean).join(" · ") || "Sin datos extra"}
-                  </p>
-                </div>
-                <span className="text-xs text-content-faint">Editar</span>
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(p.id)}
+                  className="card flex w-full items-center gap-3 p-3 text-left transition hover:border-volt/40"
+                  aria-label={`Editar a ${p.name}`}
+                >
+                  <Avatar name={p.name} jersey={p.jersey} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{p.name}</p>
+                    <p className="truncate text-sm text-content-muted">
+                      {[p.position, p.phone].filter(Boolean).join(" · ") || "Sin datos extra"}
+                    </p>
+                  </div>
+                  <span className="text-xs text-content-faint">Editar</span>
+                </button>
               </li>
             ),
           )}

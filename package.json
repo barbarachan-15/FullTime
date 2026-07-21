@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "FullTime — Convocatorias de fútbol femenino en Panamá, sin caos de WhatsApp.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

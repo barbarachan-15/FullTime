@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { updateTeam, deleteTeam } from "../../actions";
+import { updateTeam } from "../../actions";
+import { ConfirmDeleteTeam } from "./ConfirmDeleteTeam";
 
 export const dynamic = "force-dynamic";
 
@@ -52,12 +53,7 @@ export default async function TeamSettingsPage({
             Borrar el equipo elimina también sus jugadoras y convocatorias. No se puede deshacer.
           </p>
         </div>
-        <form action={deleteTeam}>
-          <input type="hidden" name="team_id" value={teamId} />
-          <SubmitButton variant="danger" className="w-full" pendingText="Borrando…">
-            Borrar equipo
-          </SubmitButton>
-        </form>
+        <ConfirmDeleteTeam teamId={teamId} />
       </div>
     </div>
   );

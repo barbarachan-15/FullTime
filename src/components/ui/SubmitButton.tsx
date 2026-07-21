@@ -10,18 +10,20 @@ export function SubmitButton({
   className,
   variant = "volt",
   pendingText,
+  disabled = false,
 }: {
   children: React.ReactNode;
   className?: string;
   variant?: "volt" | "ghost" | "danger";
   pendingText?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   const base =
     variant === "volt" ? "btn-volt" : variant === "danger" ? "btn-danger" : "btn-ghost";
 
   return (
-    <button type="submit" disabled={pending} className={cn(base, className)}>
+    <button type="submit" disabled={pending || disabled} className={cn(base, className)}>
       {pending ? (
         <>
           <Spinner />

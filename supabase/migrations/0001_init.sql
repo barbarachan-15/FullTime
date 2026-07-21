@@ -39,7 +39,7 @@ exception when duplicate_object then null; end $$;
 -- Utilidad: mantener updated_at al día
 -- -----------------------------------------------------------------------------
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -150,7 +150,8 @@ create table if not exists public.callup_responses (
 );
 create index if not exists callup_responses_callup_id_idx on public.callup_responses (callup_id);
 create index if not exists callup_responses_player_id_idx on public.callup_responses (player_id);
-create index if not exists callup_responses_token_idx on public.callup_responses (response_token);
+-- Nota: la restricción unique(response_token) ya crea su propio índice único,
+-- así que no hace falta un índice extra sobre response_token.
 
 drop trigger if exists callup_responses_set_updated_at on public.callup_responses;
 create trigger callup_responses_set_updated_at
@@ -198,6 +199,20 @@ returns boolean language sql security definer stable set search_path = public as
   );
 $$;
 
+-- Valida (para INSERT) que la jugadora pertenezca al MISMO equipo de la
+-- convocatoria y que el Profe sea dueño de ese equipo. Evita que un Profe
+-- cree respuestas mezclando jugadoras de otro equipo.
+create or replace function public.can_add_response(_callup_id uuid, _player_id uuid)
+returns boolean language sql security definer stable set search_path = public as $$
+  select exists (
+    select 1
+    from public.callups c
+    join public.teams t on t.id = c.team_id
+    join public.players p on p.team_id = c.team_id
+    where c.id = _callup_id and p.id = _player_id and t.coach_id = auth.uid()
+  );
+$$;
+
 -- =============================================================================
 -- SEGURIDAD A NIVEL DE FILA (RLS)
 -- Regla de oro: cada Profe SOLO ve y toca lo suyo. Las respuestas de las
@@ -240,9 +255,24 @@ create policy "coach manages callups of own teams" on public.callups
   for all using (public.is_team_owner(team_id)) with check (public.is_team_owner(team_id));
 
 -- ---- callup_responses --------------------------------------------------------
+-- Lectura/edición/borrado: el Profe dueño de la convocatoria.
 drop policy if exists "coach manages responses of own callups" on public.callup_responses;
-create policy "coach manages responses of own callups" on public.callup_responses
-  for all using (public.is_callup_owner(callup_id)) with check (public.is_callup_owner(callup_id));
+drop policy if exists "coach reads responses of own callups" on public.callup_responses;
+create policy "coach reads responses of own callups" on public.callup_responses
+  for select using (public.is_callup_owner(callup_id));
+
+drop policy if exists "coach updates responses of own callups" on public.callup_responses;
+create policy "coach updates responses of own callups" on public.callup_responses
+  for update using (public.is_callup_owner(callup_id)) with check (public.is_callup_owner(callup_id));
+
+drop policy if exists "coach deletes responses of own callups" on public.callup_responses;
+create policy "coach deletes responses of own callups" on public.callup_responses
+  for delete using (public.is_callup_owner(callup_id));
+
+-- Inserción: además de ser dueño, la jugadora debe pertenecer al equipo.
+drop policy if exists "coach adds valid responses" on public.callup_responses;
+create policy "coach adds valid responses" on public.callup_responses
+  for insert with check (public.can_add_response(callup_id, player_id));
 
 -- ---- push_subscriptions ------------------------------------------------------
 drop policy if exists "coach manages own push subs" on public.push_subscriptions;

@@ -71,7 +71,7 @@
   }
   .btn-sm {
     @apply text-sm;
-    min-height: 2.5rem;
+    min-height: 2.75rem; /* 44px: objetivo táctil cómodo en móvil */
     @apply px-4;
   }
 

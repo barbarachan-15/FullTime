@@ -3,11 +3,21 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/types";
 
 // Rutas públicas (no requieren estar logueado como Profe).
-const PUBLIC_PREFIXES = ["/login", "/auth", "/r/", "/api/respond", "/api/push"];
+const PUBLIC_PREFIXES = ["/login", "/auth", "/r/", "/api/push"];
 
 function isPublic(pathname: string) {
   if (pathname === "/") return true;
-  return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
+  return PUBLIC_PREFIXES.some((p) => {
+    const prefix = p.endsWith("/") ? p : `${p}/`;
+    return pathname === p || pathname.startsWith(prefix);
+  });
+}
+
+// Crea un redirect conservando las cookies (p. ej. la sesión recién refrescada).
+function redirectWithCookies(url: URL, from: NextResponse) {
+  const res = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((c) => res.cookies.set(c));
+  return res;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -44,14 +54,14 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    return redirectWithCookies(url, response);
   }
 
   // Logueado + está en /login -> al panel.
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    return redirectWithCookies(url, response);
   }
 
   return response;

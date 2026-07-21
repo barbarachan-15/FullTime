@@ -29,10 +29,11 @@ export function NewCallupForm({ teamId, players }: { teamId: string; players: Pl
     });
   }
 
-  // Convierte la hora local (del teléfono del Profe) a ISO antes de enviar.
+  // Interpretamos la hora ingresada SIEMPRE como hora de Panamá (UTC-5, sin
+  // horario de verano), sin importar la zona del dispositivo del Profe.
   async function handleSubmit(fd: FormData) {
     const local = String(fd.get("event_at_local") ?? "");
-    if (local) fd.set("event_at", new Date(local).toISOString());
+    if (local) fd.set("event_at", new Date(`${local}:00-05:00`).toISOString());
     await createCallup(fd);
   }
 
@@ -179,8 +180,9 @@ export function NewCallupForm({ teamId, players }: { teamId: string; players: Pl
         className="w-full text-lg"
         pendingText="Enviando…"
         variant={selected.size === 0 ? "ghost" : "volt"}
+        disabled={selected.size === 0}
       >
-        ⚡ Enviar convocatoria
+        {selected.size === 0 ? "Elegí al menos una jugadora" : "⚡ Enviar convocatoria"}
       </SubmitButton>
     </form>
   );

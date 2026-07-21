@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow, isPast, isToday, isTomorrow } from "date-fns";
+import { formatDistanceToNow, isPast } from "date-fns";
 import { es } from "date-fns/locale";
 import type { CallupType, ResponseStatus } from "@/lib/types";
 
@@ -7,19 +7,10 @@ export function cn(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(" ");
 }
 
-// ---- Fechas (en español, zona horaria de Panamá por defecto del navegador) ---
-export function formatEventDate(iso: string): string {
-  const d = new Date(iso);
-  const time = format(d, "h:mm a", { locale: es });
-  if (isToday(d)) return `Hoy · ${time}`;
-  if (isTomorrow(d)) return `Mañana · ${time}`;
-  return format(d, "EEE d 'de' MMM · h:mm a", { locale: es });
-}
-
-export function formatFullEventDate(iso: string): string {
-  return format(new Date(iso), "EEEE d 'de' MMMM, h:mm a", { locale: es });
-}
-
+// ---- Fechas -----------------------------------------------------------------
+// Nota: para mostrar fecha/hora de eventos usamos formatPanama/formatPanamaShort
+// (más abajo), que fijan la zona horaria de Panamá y son consistentes en
+// servidor (UTC) y navegador. relativeTime es para "hace X" (independiente de TZ).
 export function relativeTime(iso: string | null): string {
   if (!iso) return "";
   return formatDistanceToNow(new Date(iso), { locale: es, addSuffix: true });
@@ -120,8 +111,10 @@ export function tally(statuses: ResponseStatus[]) {
 export function whatsappLink(phone: string | null, message: string): string | null {
   if (!phone) return null;
   let digits = phone.replace(/\D/g, "");
+  digits = digits.replace(/^0+/, ""); // quita ceros de larga distancia nacional
   if (!digits) return null;
-  if (digits.length === 8) digits = `507${digits}`; // número local de Panamá
+  // Número local de Panamá (7 u 8 dígitos): anteponemos el código de país.
+  if (digits.length === 7 || digits.length === 8) digits = `507${digits}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
