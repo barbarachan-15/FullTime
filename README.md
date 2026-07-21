@@ -121,6 +121,35 @@ Las notificaciones push son opcionales: **la app funciona perfecto sin ellas**. 
    - `VAPID_SUBJECT` (tu correo, ej: `mailto:tu@correo.com`)
 3. Volvé a hacer **Deploy** (Redeploy) en Vercel para que tome las nuevas variables.
 
+### Paso 6b — (Opcional) Recordatorios automáticos
+
+Reenvían solos el aviso a las jugadoras que todavía no respondieron (a las que tengan
+avisos activados), unas horas antes del evento. Para activarlos:
+
+1. En Vercel → **Settings → Environment Variables**, agregá `CRON_SECRET` con un texto
+   largo y aleatorio (inventalo vos).
+2. El archivo `vercel.json` ya deja programado el chequeo una vez al día (13:00 UTC ≈ 8:00 AM
+   en Panamá) — Vercel lo activa solo al hacer deploy. No hay que tocar nada más. (En el plan
+   gratuito de Vercel los cron corren una vez al día; en planes de pago podés ponerlo más
+   seguido cambiando el `schedule` en `vercel.json`).
+
+> Nota honesta: hoy el recordatorio automático llega por notificación push, así que solo
+> les llega a quienes activaron los avisos. Al resto las seguís convocando compartiendo su
+> link por WhatsApp (hay un botón "Copiar links de las que faltan" en la vista de estado).
+
+### Paso 6c — (Opcional) Cargar el plantel desde una foto
+
+En vez de escribir jugadora por jugadora, podés subir una foto de tu lista y la app la lee
+sola. Para activarlo:
+
+1. Sacá una llave de API en **[console.anthropic.com](https://console.anthropic.com)**.
+2. En Vercel, agregá la variable `ANTHROPIC_API_KEY` con esa llave.
+3. Redeploy. Listo: en la plantilla aparece el botón **📷 Foto**.
+
+> Esta función usa la IA de Claude para leer la imagen, así que tiene un pequeño costo por
+> uso (lo cobra Anthropic según tu llave). Si no la configurás, la app funciona igual y
+> agregás jugadoras a mano.
+
 ### Paso 7 — (Opcional) Cargar datos de demo
 
 ¿Querés ver la app "con vida" para probarla o mostrarla? Después de registrarte:
@@ -154,7 +183,10 @@ Comandos útiles:
 ## 🗂️ Estructura del proyecto
 
 ```
-supabase/migrations/0001_init.sql   → la base de datos (tablas + seguridad + tiempo real)
+supabase/migrations/0001_init.sql   → base de datos (tablas + seguridad + tiempo real)
+supabase/migrations/0002_reminders  → rastreo de recordatorios automáticos
+supabase/seed.sql                   → datos de demo (opcional)
+vercel.json                         → programación del cron de recordatorios
 src/
   app/
     page.tsx                        → landing pública
@@ -163,9 +195,12 @@ src/
     (app)/                          → área privada del Profe
       dashboard/                    → panel principal
       teams/                        → equipos, plantilla, ajustes
+        [teamId]/players/import/    → cargar plantel desde una foto
         [teamId]/callups/           → crear convocatoria + estado en vivo + historial
     r/[token]/                      → la vista de la jugadora (responder con un toque)
     api/push/subscribe/             → guardar suscripción de avisos push
+    api/roster/extract/             → leer la lista de jugadoras de una foto (IA)
+    api/cron/reminders/             → trabajo programado de recordatorios
   components/                       → piezas de interfaz reutilizables
   lib/                              → clientes de Supabase, tipos, utilidades, push
 public/                            → service worker, manifest e íconos (PWA)

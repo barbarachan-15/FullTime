@@ -130,8 +130,9 @@ export default async function RespondPage({ params }: { params: Promise<{ token:
         </div>
       </div>
 
-      <footer className="pt-4 text-center text-xs text-content-faint">
-        Enviado con FullTime ⚡
+      <footer className="space-y-1 pt-4 text-center text-xs text-content-faint">
+        <p>Tus datos se usan solo para organizar las convocatorias de tu equipo.</p>
+        <p>Enviado con FullTime ⚡</p>
       </footer>
     </main>
   );

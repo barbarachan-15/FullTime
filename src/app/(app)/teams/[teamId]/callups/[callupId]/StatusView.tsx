@@ -16,6 +16,7 @@ import {
   typeLabel,
   whatsappLink,
 } from "@/lib/utils";
+import { remindPending } from "../actions";
 
 type CallupWithTeam = Callup & { team: { name: string } | null };
 
@@ -168,7 +169,12 @@ export function StatusView({
 
       {/* Grupos */}
       <div className="mt-6 space-y-6">
-        <Group title="Sin responder" count={pending.length} accent="text-status-sent">
+        <Group
+          title="Sin responder"
+          count={pending.length}
+          accent="text-status-sent"
+          topSlot={<PendingActions callupId={callup.id} pending={pending} />}
+        >
           {pending.map((r) => (
             <PendingRow key={r.id} r={r} message={messageFor} />
           ))}
@@ -195,11 +201,13 @@ function Group({
   count,
   accent,
   children,
+  topSlot,
 }: {
   title: string;
   count: number;
   accent: string;
   children: React.ReactNode;
+  topSlot?: React.ReactNode;
 }) {
   if (count === 0) return null;
   return (
@@ -207,8 +215,65 @@ function Group({
       <h2 className={cn("mb-2.5 text-sm font-bold uppercase tracking-wide", accent)}>
         {title} · {count}
       </h2>
+      {topSlot}
       <ul className="space-y-2">{children}</ul>
     </section>
+  );
+}
+
+function PendingActions({
+  callupId,
+  pending,
+}: {
+  callupId: string;
+  pending: ResponseWithPlayer[];
+}) {
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function remind() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const n = await remindPending(callupId);
+      setMsg(
+        n > 0
+          ? `Aviso enviado a ${n} ${n === 1 ? "jugadora" : "jugadoras"}.`
+          : "Todavía nadie activó los avisos. Compartí su link por WhatsApp 👇",
+      );
+    } catch {
+      setMsg("No se pudo enviar el aviso.");
+    }
+    setBusy(false);
+  }
+
+  async function copyAll() {
+    const origin = window.location.origin;
+    const text = pending
+      .map((r) => `${r.player?.name ?? ""}: ${origin}/r/${r.response_token}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* portapapeles bloqueado */
+    }
+  }
+
+  return (
+    <div className="mb-3 space-y-2">
+      <div className="flex gap-2">
+        <button onClick={remind} disabled={busy} className="btn-ghost btn-sm flex-1">
+          {busy ? "Enviando…" : "🔔 Recordar"}
+        </button>
+        <button onClick={copyAll} className="btn-ghost btn-sm flex-1">
+          {copied ? "¡Copiado!" : "📋 Copiar links"}
+        </button>
+      </div>
+      {msg && <p className="text-xs text-content-muted">{msg}</p>}
+    </div>
   );
 }
 

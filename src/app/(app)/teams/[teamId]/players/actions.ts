@@ -45,6 +45,31 @@ export async function updatePlayer(formData: FormData) {
   revalidatePath(`/teams/${teamId}`);
 }
 
+// Importación masiva (desde la foto del plantel). RLS garantiza que solo
+// se pueda insertar en equipos del propio Profe.
+export async function importPlayers(
+  teamId: string,
+  players: { name: string; jersey: number | null; position: string | null }[],
+) {
+  if (!teamId || players.length === 0) return;
+
+  const rows = players
+    .filter((p) => p.name?.trim())
+    .map((p) => ({
+      team_id: teamId,
+      name: p.name.trim(),
+      jersey: Number.isFinite(p.jersey as number) ? p.jersey : null,
+      position: p.position?.trim() || null,
+    }));
+  if (rows.length === 0) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("players").insert(rows);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/teams/${teamId}`);
+}
+
 // Baja "suave": no borramos la jugadora para conservar el historial de
 // convocatorias, solo la marcamos inactiva.
 export async function removePlayer(formData: FormData) {

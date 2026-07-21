@@ -59,6 +59,8 @@ export type CallupResponse = {
   note: string | null;
   read_at: string | null;
   responded_at: string | null;
+  last_reminded_at: string | null;
+  reminder_count: number;
   created_at: string;
   updated_at: string;
 };

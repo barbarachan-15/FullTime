@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import type { Player } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -24,9 +25,17 @@ export function RosterSection({ teamId, players }: { teamId: string; players: Pl
           Plantilla · {players.length}
         </h2>
         {!adding && (
-          <button onClick={() => setAdding(true)} className="text-sm font-semibold text-volt">
-            ＋ Agregar
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/teams/${teamId}/players/import`}
+              className="text-sm font-semibold text-volt"
+            >
+              📷 Foto
+            </Link>
+            <button onClick={() => setAdding(true)} className="text-sm font-semibold text-volt">
+              ＋ Agregar
+            </button>
+          </div>
         )}
       </div>
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { notifyNewCallup } from "@/lib/push";
+import { notifyNewCallup, remindPendingNow } from "@/lib/push";
 import type { CallupType } from "@/lib/types";
 
 export async function createCallup(formData: FormData) {
@@ -66,4 +66,17 @@ export async function createCallup(formData: FormData) {
 
   revalidatePath(`/teams/${teamId}`);
   redirect(`/teams/${teamId}/callups/${callup.id}`);
+}
+
+// Recordatorio manual: el Profe toca "Recordar a las que faltan".
+// Verificamos (vía RLS) que la convocatoria sea suya y disparamos el push.
+export async function remindPending(callupId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("callups").select("id").eq("id", callupId).single();
+  if (!data) return 0;
+  try {
+    return await remindPendingNow(callupId);
+  } catch {
+    return 0;
+  }
 }
